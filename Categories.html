@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <base target="_top">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VAS - カテゴリ管理</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <?!= include('Style'); ?>
+
+    <style>
+        .category-list {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .category-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .category-item:last-child { border-bottom: none; }
+        .category-item button {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .add-form {
+            display: flex;
+            gap: 10px;
+        }
+        .add-form input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+        }
+        .add-form button {
+            padding: 10px 16px;
+            background: var(--secondary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="<?!= getWebAppUrl() ?>?page=Settings" target="_top"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+        <span>カテゴリ管理</span>
+        <div></div>
+    </nav>
+
+    <div class="container-sm">
+
+        <h2><i class="fa-solid fa-list"></i> カテゴリ一覧</h2>
+
+        <div class="category-list" id="category-list">
+            <div class="category-item">読み込み中...</div>
+        </div>
+
+        <h2><i class="fa-solid fa-plus"></i> カテゴリを追加</h2>
+        <div class="add-form">
+            <input type="text" id="new-category" placeholder="例：交通費">
+            <button onclick="addCategory()">追加</button>
+        </div>
+
+    </div>
+
+    <?!= include('App'); ?>
+    <?!= include('Api'); ?>
+
+    <script>
+        async function loadCategories() {
+            toggleLoading(true);
+            const result = await callGasAPI("getCategories", {});
+            toggleLoading(false);
+
+            const list = document.getElementById('category-list');
+
+            if (!result.success) {
+                list.innerHTML = `<div class="category-item">取得に失敗しました</div>`;
+                return;
+            }
+
+            const categories = result.data || [];
+
+            if (categories.length === 0) {
+                list.innerHTML = `<div class="category-item">カテゴリがありません</div>`;
+                return;
+            }
+
+            list.innerHTML = "";
+            categories.forEach(cat => {
+                const div = document.createElement('div');
+                div.className = 'category-item';
+                div.innerHTML = `
+                    <span>${cat}</span>
+                    <button onclick="deleteCategory('${cat}')"><i class="fa-solid fa-trash"></i> 削除</button>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        async function addCategory() {
+            const input = document.getElementById('new-category');
+            const name = input.value.trim();
+
+            if (!name) {
+                showMessage("カテゴリ名を入力してください", true);
+                return;
+            }
+
+            toggleLoading(true);
+            const result = await callGasAPI("addCategory", { name });
+            toggleLoading(false);
+
+            if (result.success) {
+                showMessage("カテゴリを追加しました");
+                input.value = "";
+                loadCategories();
+            } else {
+                showMessage(result.message, true);
+            }
+        }
+
+        async function deleteCategory(name) {
+            if (!confirm(`「${name}」を削除しますか？`)) return;
+
+            toggleLoading(true);
+            const result = await callGasAPI("deleteCategory", { name });
+            toggleLoading(false);
+
+            if (result.success) {
+                showMessage("カテゴリを削除しました");
+                loadCategories();
+            } else {
+                showMessage(result.message, true);
+            }
+        }
+
+        window.addEventListener('load', loadCategories);
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,26 @@
+<script>
+/**
+ * VAS - GAS API通信用ロジック (Api.html)
+ * ★ 同一GASプロジェクト内で完結するため、
+ *   fetch()やWebアプリURLの指定は不要。
+ *   google.script.run 経由で Code.gs の gasApiRouter を呼び出す。
+ */
+
+function callGasAPI(action, data = {}) {
+    return new Promise((resolve) => {
+        if (typeof google === 'undefined' || !google.script || !google.script.run) {
+            console.error('[API] google.script.run が利用できません（GAS外で開いていませんか？）');
+            resolve({ success: false, message: 'GAS環境外で実行されています' });
+            return;
+        }
+
+        google.script.run
+            .withSuccessHandler((result) => resolve(result))
+            .withFailureHandler((error) => {
+                console.error('[API Error]', error);
+                resolve({ success: false, message: error && error.message ? error.message : String(error) });
+            })
+            .gasApiRouter(action, data);
+    });
+}
+</script>

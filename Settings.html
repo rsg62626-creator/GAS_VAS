@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <base target="_top">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VAS - システム設定</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <?!= include('Style'); ?>
+
+    <style>
+        .settings-card {
+            background: white;
+            padding: 18px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+            margin-bottom: 20px;
+        }
+        .settings-card h2 {
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+        .settings-card input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 8px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+        }
+        .settings-card button {
+            margin-top: 12px;
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            background: var(--primary);
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="<?!= getWebAppUrl() ?>?page=index" target="_top"><i class="fa-solid fa-arrow-left"></i> 戻る</a>
+        <span>システム設定</span>
+        <div></div>
+    </nav>
+
+    <div class="container-sm">
+
+        <!-- 月締め処理 -->
+        <div class="settings-card">
+            <h2><i class="fa-solid fa-calendar-check"></i> 月締め処理</h2>
+
+            <p style="margin-bottom:10px;">
+                月締めを実行すると、<br>
+                ・前月の収支集計<br>
+                ・年間現金出納簿の更新<br>
+                ・翌月繰越の更新<br>
+                が自動で行われます。
+            </p>
+
+            <button onclick="runMonthClose()">前月を月締めする</button>
+        </div>
+
+        <!-- 業務管理 -->
+        <div class="settings-card">
+            <h2><i class="fa-solid fa-shield-halved"></i> 業務管理</h2>
+
+            <button class="btn-action" onclick="runIntegrityCheck()" style="margin-top:0;">
+                <i class="fa-solid fa-shield-halved"></i> データ整合性チェック
+            </button>
+        </div>
+
+        <!-- パスワード変更 -->
+        <div class="settings-card">
+            <h2><i class="fa-solid fa-key"></i> パスワード変更</h2>
+
+            <label>現在のパスワード</label>
+            <input type="password" id="old-pass" placeholder="現在のパスワード">
+
+            <label>新しいパスワード</label>
+            <input type="password" id="new-pass" placeholder="新しいパスワード">
+
+            <label>新しいパスワード（確認）</label>
+            <input type="password" id="new-pass2" placeholder="もう一度入力">
+
+            <button onclick="changePassword()">変更する</button>
+        </div>
+
+    </div>
+
+    <?!= include('App'); ?>
+    <?!= include('Api'); ?>
+
+    <script>
+        async function runMonthClose() {
+            toggleLoading(true);
+            const result = await callGasAPI("runMonthClose", {});
+            toggleLoading(false);
+
+            if (!result.success) {
+                showMessage(result.message, true);
+                return;
+            }
+
+            showMessage(result.message);
+        }
+
+        async function runIntegrityCheck() {
+            toggleLoading(true);
+            const result = await callGasAPI("checkDataIntegrity", {});
+            toggleLoading(false);
+
+            if (result.success) {
+                showMessage(result.message || "問題は見つかりませんでした");
+            } else {
+                showMessage(result.message, true);
+            }
+        }
+
+        async function changePassword() {
+            const oldPass = document.getElementById("old-pass").value;
+            const newPass = document.getElementById("new-pass").value;
+            const newPass2 = document.getElementById("new-pass2").value;
+
+            if (!oldPass || !newPass || !newPass2) {
+                showMessage("すべて入力してください", true);
+                return;
+            }
+
+            if (newPass !== newPass2) {
+                showMessage("新しいパスワードが一致しません", true);
+                return;
+            }
+
+            toggleLoading(true);
+
+            const result = await callGasAPI("changePassword", {
+                oldPassword: oldPass,
+                newPassword: newPass
+            });
+
+            toggleLoading(false);
+
+            if (!result.success) {
+                showMessage(result.message, true);
+                return;
+            }
+
+            showMessage("パスワードを変更しました");
+            document.getElementById("old-pass").value = "";
+            document.getElementById("new-pass").value = "";
+            document.getElementById("new-pass2").value = "";
+        }
+    </script>
+
+</body>
+</html>
